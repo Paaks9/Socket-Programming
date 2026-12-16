@@ -19,7 +19,7 @@ int sock = 0;
 
 int run = 1;
 
-void intHandler(int a) {
+void intHandler(int sig) {
     run = 0;
     char msg[5] = "exit";
     char buffe[BUFFSIZE] = {0};
@@ -31,10 +31,8 @@ void intHandler(int a) {
 
 int main(int argc, char const *argv[])
 {
+    // Ctrl + C handlovanje
     signal(SIGINT, intHandler);
-
-	// IPv4 socket address structure
-    struct sockaddr_in address;
 
     // to store return value of read
     int valread;
@@ -82,9 +80,13 @@ int main(int argc, char const *argv[])
     {
         printf("\nclient> ");
     	inp_sz = 0;
-        inp_sz = getline(&inp, &buffer_size, stdin);
+        inp_sz = getline(&inp, &buffer_size, stdin); // Getting line of text from stdin and dynamically allocating space for inp (input), n of read chars -> inp_sz
+        // buffer_size -> how much memory was allocated
         
-        char *token = strtok (inp, " \n\t\r");
+        char *token = strtok (inp, " \n\t\r"); // separating words
+        if(token == NULL){
+            continue;
+        }
         if(!strcmp(token, "get") == 0 && !strcmp(token, "exit") == 0)
         {
             printf("Invalid command.\n");
@@ -93,14 +95,14 @@ int main(int argc, char const *argv[])
         else if(strcmp(token, "exit") == 0)
         {
             char msg[5] = "exit";
-            char buffe[BUFFSIZE] = {0};
+            char buffe[BUFFSIZE] = {0}; // Initializing whole buffer with zeros
             strncpy(buffe, msg, strlen(msg));
             if (send(sock, buffe, BUFFSIZE, 0) == -1)
                 perror("Couldn't send exit message.\n");
             break;
         }
 
-        token = strtok(NULL, " \n\t\r");
+        token = strtok(NULL, " \n\t\r"); // Continue to look for words
         if(token == NULL)
             printf("Too few arguments.");
 
@@ -121,8 +123,8 @@ int main(int argc, char const *argv[])
                 continue;
             }
             
-            char conf[9];
-            if (read(sock, conf, 9) == -1)
+            char conf[BUFFSIZE];
+            if (recv(sock, conf, BUFFSIZE, 0) != BUFFSIZE)
             {
                 perror("Couldn't receive confirmation message");
                 token = strtok(NULL, " \n\t\r");
@@ -153,19 +155,19 @@ int main(int argc, char const *argv[])
 		    long int sz;
 
             // reading file size
-            if (read(sock, &sz, sizeof(sz)) == -1) 
+            if (recv(sock, &sz, sizeof(sz), 0) != sizeof(sz)) 
             {
                 perror("read");
                 token = strtok(NULL, " \n\t\r");
                 continue;
             }
 
-            printf("size: %ld", sz);
+            printf("size: %ld\n", sz);
 
             // reading from socket and writing to file
             // block by block till all bytes are read
-            do 
-            {
+            total = 0;
+            while(total < sz){
                 n = read(sock, buffer, BUFFSIZE);
 
                 if (n == -1) 
@@ -184,8 +186,10 @@ int main(int argc, char const *argv[])
                 int percen = (total * 100) / sz;
 
                 printf("\r%d %% downloaded.", percen);
+                fflush(stdout);
+                usleep(10000);
 
-            } while (n > 0 && total < sz);
+            } 
             printf("\n");
             close(fp);
             // getting next argument
