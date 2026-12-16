@@ -10,7 +10,7 @@
 
 #define PORT 8000
 #define MAX_LINE 4096
-#define BUFFSIZE 4096
+#define BUFFSIZE 1024
 
 ssize_t total = 0;
 int main(int argc, char const *argv[])
@@ -88,6 +88,8 @@ int main(int argc, char const *argv[])
         {
             perror("accept");
             exit(EXIT_FAILURE);
+        } else {
+            printf("Client connected\n");
         }
 
         while(1)
@@ -96,6 +98,9 @@ int main(int argc, char const *argv[])
             
             if (read(new_socket, filename, BUFFSIZE) == -1)
                 perror("Couldn't receive command");
+
+
+
 
             if(strcmp(filename, "exit") == 0)
             {

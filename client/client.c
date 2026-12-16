@@ -9,10 +9,11 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <arpa/inet.h>
 
 #define PORT 8000
 #define MAX_LINE 4096
-#define BUFFSIZE 4096
+#define BUFFSIZE 1024
 
 int sock = 0;
 
@@ -121,7 +122,7 @@ int main(int argc, char const *argv[])
             }
             
             char conf[9];
-            if (read(sock, conf, BUFFSIZE) == -1)
+            if (read(sock, conf, 9) == -1)
             {
                 perror("Couldn't receive confirmation message");
                 token = strtok(NULL, " \n\t\r");
